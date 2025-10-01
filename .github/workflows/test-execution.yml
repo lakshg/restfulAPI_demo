@@ -1,0 +1,101 @@
+name: Test Execution
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "*.py"
+  pull_request:
+    types:
+      - closed
+    branches: 
+      - main
+    paths: 
+      - "*.py"
+
+  workflow_dispatch:
+    inputs:
+      test_name:
+        description: Test File / Test Class / Test function Name
+        required: false
+        type: string
+
+      test_group:
+        description: Test Group (e.g., smoke / "smoke or negative" / "not smoke")
+        required: false
+        type: string
+
+      parallel:
+        type: boolean
+        description: Run Tests in Parallel
+        default: false
+
+      publish_report:
+        description: Publish Test Report to Github Pages
+        type: boolean
+        default: true
+
+  workflow_call:
+
+permissions:
+  id-token: write
+  contents: read
+  pages: write
+
+jobs:
+  test-execution:
+    runs-on: ubuntu-latest
+    container:
+      image: python:3.13
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: pip install -r requirements.txt --upgrade
+
+      - name: Execute Test
+        shell: bash
+        run: |
+          EXTRA_PARAMS=""
+           if [ "${{ inputs.test_name }}" != "" ]; then
+              EXTRA_PARAMS+=' -k ${{ inputs.test_name }}'
+           fi
+
+           if [ "${{ inputs.test_group }}" != "" ]; then
+              EXTRA_PARAMS+=' -m ${{ inputs.test_group }}'
+           fi
+
+           if ${{ inputs.parallel }} ; then
+              EXTRA_PARAMS+=' -n auto';
+           fi
+
+          echo "Running with: pytest ${EXTRA_PARAMS}"
+          pytest ${EXTRA_PARAMS}
+
+      - name: Generate Allure Report
+        if: success() || failure()
+        uses: NayeemJohnY/actions/allure-report-with-history@main
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Test Results
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results
+          retention-days: 3
+
+      - name: Copy HTML Test Report to Github Pages
+        if: ${{ (success() || failure()) && inputs.publish_report }}
+        run: |
+          cp -r test-results/allure-report github-pages/allure-report
+          mkdir -p github-pages/pytest-html
+          cp test-results/report.html  github-pages/pytest-html/report.html
+
+      - name: Deploy GitHub Pages
+        if: ${{ (success() || failure()) && inputs.publish_report }}
+        uses: NayeemJohnY/actions/deploy-github-pages-site@main

@@ -1,0 +1,19 @@
+# Core testing framework
+requests>=2.32.0
+pytest>=8.0.0
+pytest-dependency>=0.6.0
+pytest-html>=4.0.0
+allure-pytest>=2.15.0
+pytest-xdist>=3.8.0
+
+# Enhanced functionality
+urllib3>=2.5.0
+dataclasses-json>=0.6.0  # For advanced data handling
+jsonschema>=4.0.0        # For JSON schema validation
+pytest-mock>=3.11.0      # For mocking capabilities
+pytest-timeout>=2.1.0    # For test timeout management
+pytest-benchmark>=4.0.0  # For performance benchmarking
+
+# Development and debugging
+pytest-cov>=4.0.0        # Code coverage
+pytest-clarity>=1.0.0    # Better test output formatting
